@@ -233,11 +233,7 @@ function handleMentionSelect(item: MentionItem) {
   selection.addRange(range)
 
   closeMention()
-
-  nextTick(() => {
-    moveCursorToEnd(editorRef.value!)
-    emit('update:modelValue', getTextContent())
-  })
+  emit('update:modelValue', getTextContent())
 }
 
 function handleSend() {
