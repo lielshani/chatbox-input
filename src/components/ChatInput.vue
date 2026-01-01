@@ -180,10 +180,9 @@ function triggerMention() {
     return
   }
 
-  // Focus editor and ensure cursor is at end
+  // Focus editor (preserves cursor position if already focused)
   if (editorRef.value) {
     editorRef.value.focus()
-    moveCursorToEnd(editorRef.value)
   }
 
   // Small delay to ensure focus and cursor are set

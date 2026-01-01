@@ -38,6 +38,7 @@
             :key="item.title + itemIdx"
             class="mention-item"
             :class="{ active: isActive(groupIdx, itemIdx) }"
+            @mousedown.prevent
             @click="selectItem(item)"
           >
             <div class="item-title">{{ item.title }}</div>
