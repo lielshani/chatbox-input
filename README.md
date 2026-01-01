@@ -1,5 +1,3 @@
-# Ask Holmes - Exercise
-
 A simplified chat interface demonstrating an @ mention picker
 
 ## Getting Started
