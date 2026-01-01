@@ -180,10 +180,9 @@ function triggerMention() {
     return
   }
 
-  // Focus editor and ensure cursor is at end
+  // Focus editor (preserves cursor position if already focused)
   if (editorRef.value) {
     editorRef.value.focus()
-    moveCursorToEnd(editorRef.value)
   }
 
   // Small delay to ensure focus and cursor are set
@@ -204,36 +203,36 @@ function updateMentionSearch() {
 function handleMentionSelect(item: MentionItem) {
   if (!editorRef.value) return
 
-  // Remove the @ and search text we typed
-  // mentionStartPosition is right after the @, so @ is at position - 1
-  const text = getTextContent()
-  const atPosition = mentionStartPosition.value - 1
-  const beforeAt = text.slice(0, Math.max(0, atPosition))
-  const afterCursor = text.slice(getCursorPosition())
+  const selection = window.getSelection()
+  if (!selection || !selection.rangeCount) return
 
-  // Clear and rebuild content with mention chip
-  editorRef.value.innerHTML = ''
+  const charsToDelete = mentionSearchQuery.value.length + 1
 
-  if (beforeAt) {
-    editorRef.value.appendChild(document.createTextNode(beforeAt))
+  for (let i = 0; i < charsToDelete; i++) {
+    selection.modify('extend', 'backward', 'character')
   }
+
+  const range = selection.getRangeAt(0)
+  range.deleteContents()
 
   const chip = document.createElement('span')
   chip.className = 'mention-chip'
   chip.contentEditable = 'false'
   chip.dataset.mention = JSON.stringify(item.metadata)
   chip.textContent = `@${item.title}`
-  editorRef.value.appendChild(chip)
 
-  // Add space after chip and remaining text
-  editorRef.value.appendChild(document.createTextNode('\u00A0' + afterCursor))
+  range.insertNode(chip)
+
+  const space = document.createTextNode('\u00A0')
+  chip.after(space)
+
+  range.setStartAfter(space)
+  range.collapse(true)
+  selection.removeAllRanges()
+  selection.addRange(range)
 
   closeMention()
-
-  nextTick(() => {
-    moveCursorToEnd(editorRef.value!)
-    emit('update:modelValue', getTextContent())
-  })
+  emit('update:modelValue', getTextContent())
 }
 
 function handleSend() {

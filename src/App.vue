@@ -29,16 +29,10 @@
               <span class="role-label">{{ msg.role === 'user' ? 'You' : 'Holmes' }}</span>
             </div>
             <div class="message-content">
-              <template v-if="msg.mentions.length">
-                <span
-                  v-for="(mention, mIdx) in msg.mentions"
-                  :key="mIdx"
-                  class="mention-tag"
-                >
-                  @{{ mention.title }}
-                </span>
+              <template v-for="(seg, sIdx) in parseMessageSegments(msg.text)" :key="sIdx">
+                <span v-if="seg.type === 'mention'" class="mention-tag">@{{ seg.content }}</span
+                ><span v-else>{{ seg.content }}</span>
               </template>
-              <span>{{ getDisplayText(msg.text) }}</span>
             </div>
           </div>
 
@@ -76,6 +70,11 @@ interface Message {
   mentions: MentionItem[]
 }
 
+interface MessageSegment {
+  type: 'text' | 'mention'
+  content: string
+}
+
 const mentionData = mockMentionData
 const messages = ref<Message[]>([])
 const waitingForResponse = ref(false)
@@ -99,9 +98,32 @@ function handleSend(payload: { text: string; mentions: MentionItem[] }) {
   }, 1500)
 }
 
-function getDisplayText(text: string): string {
-  // Remove mention markers from display
-  return text.replace(/<<\s*.*?\s*>>/g, '').trim()
+function parseMessageSegments(text: string): MessageSegment[] {
+  const segments: MessageSegment[] = []
+  const regex = /<<\s*(.*?)\s*>>/g
+  let lastIndex = 0
+  let match
+
+  while ((match = regex.exec(text)) !== null) {
+    // Add text before marker
+    if (match.index > lastIndex) {
+      segments.push({ type: 'text', content: text.slice(lastIndex, match.index) })
+    }
+    // Add mention from marker metadata
+    try {
+      const metadata = JSON.parse(match[1])
+      segments.push({ type: 'mention', content: metadata.name || 'unknown' })
+    } catch {
+      // If parsing fails, treat as text
+      segments.push({ type: 'text', content: match[0] })
+    }
+    lastIndex = regex.lastIndex
+  }
+  // Add remaining text after last marker
+  if (lastIndex < text.length) {
+    segments.push({ type: 'text', content: text.slice(lastIndex) })
+  }
+  return segments
 }
 </script>
 
